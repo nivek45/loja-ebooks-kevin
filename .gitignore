@@ -46,3 +46,6 @@ work/
 *.tsbuildinfo
 backups/
 scanner/node_modules/
+
+*.log
+work-audit.json

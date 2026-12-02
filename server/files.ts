@@ -22,7 +22,7 @@ export async function upload(request: Request, e: Env, user: Identity) {
   const kind = new URL(request.url).searchParams.get('kind');
   if (kind !== 'ebook' && kind !== 'cover')
     fail(400, 'Tipo de arquivo inválido.');
-  const max = kind === 'ebook' ? 20 * 1024 * 1024 : 2 * 1024 * 1024;
+  const max = kind === 'ebook' ? (e.MAX_UPLOAD_BYTES || 20 * 1024 * 1024) : 2 * 1024 * 1024;
   const length = Number(request.headers.get('content-length'));
   if (length > max) fail(413, 'Arquivo acima do limite.');
   const reader = request.body?.getReader();

@@ -1,3 +1,5 @@
+> Para a versão atual na Vercel, consulte [VERCEL.md](VERCEL.md). As referências a Cloudflare/D1/R2 abaixo documentam a versão anterior e não configuram a nova hospedagem.
+
 # Relatório de validação
 
 Última verificação: 19/09/2026. Sem credenciais reais de pagamento ou autenticação. Veja [a etapa de autenticação](ETAPA-AUTENTICACAO.md) e `testes-etapa-autenticacao.txt`. O widget CAPTCHA está implementado, mas sua execução real e ativação no Supabase continuam pendentes.

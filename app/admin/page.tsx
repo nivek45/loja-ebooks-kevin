@@ -45,7 +45,7 @@ export default function Admin() {
     [busy, setBusy] = useState(false);
   async function sendFile(file: File | undefined, kind: string) {
     if (!file) return;
-    const max = (kind === 'cover' ? 2 : 20) * 1024 * 1024;
+    const max = (kind === 'cover' ? 2 : 4) * 1024 * 1024;
     if (file.size > max) { setMessage('Arquivo acima do limite. Escolha um arquivo menor.'); return; }
     setBusy(true);
     try {
@@ -207,7 +207,7 @@ export default function Admin() {
                 <p className="muted">Capa aprovada e vinculada.</p>
               )}
               <label>
-                Ebook · PDF · até 20 MB
+                Ebook · PDF · até 4 MB
                 <input
                   type="file"
                   accept="application/pdf"

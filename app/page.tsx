@@ -1,9 +1,10 @@
 'use client';
 import { ArrowUpRight, BookOpen, Library, ShieldCheck } from 'lucide-react';
-import { useResource, BookCard, Waiting } from './client';
+import { demoCatalog } from '../server/demo-catalog';
+import { useResource, BookCard, BookCover, Waiting } from './client';
 export default function Home() {
   const { data, error } = useResource('products');
-  const first = data?.products?.[0];
+  const first = data?.products?.[0] || demoCatalog[0];
   return (
     <>
       <section className="hero">
@@ -23,15 +24,15 @@ export default function Home() {
           </a>
         </div>
         <div style={{ justifySelf: 'center' }}>
-          <img
+          {first?.demo ? <BookCover p={first} /> : <img
             className="hero-cover"
             src={first ? '/api/covers/' + first.cover_id : '/capa-exemplo.png'}
             alt={
               first
                 ? 'Capa de ' + first.title
-                : 'Capa demonstrativa: O Essencial'
+                : 'Capa demonstrativa: Dom Casmurro'
             }
-          />
+          />}
           {!first && (
             <p
               className="muted"
@@ -74,10 +75,9 @@ export default function Home() {
         </div>
         <div>
           <ShieldCheck />
-          <h3>Pagamento por Pix</h3>
+          <h3>Pix em uma próxima etapa</h3>
           <p>
-            Pague com o aplicativo do seu banco quando as vendas estiverem
-            abertas.
+            Pagamentos serão adicionados como melhoria futura. Esta versão não realiza cobranças.
           </p>
         </div>
         <div>

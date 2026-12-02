@@ -42,7 +42,7 @@ export async function rate(e: Env, key: string, max: number, windowMs: number) {
   const hash = await hmac(e.RATE_LIMIT_SECRET, `${key}:${bucket}`);
   const r = await one(
     e,
-    'INSERT INTO rate_limits (key,count,expires_at) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count',
+    'INSERT INTO rate_limits (key,count,expires_at) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=rate_limits.count+1 RETURNING count',
     hash,
     (bucket + 1) * windowMs,
   );

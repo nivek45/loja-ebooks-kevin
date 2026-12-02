@@ -28,6 +28,7 @@ const result = spawnSync(
     'tests/client.test.mjs',
     'tests/audit.test.mjs',
     'tests/operations.test.mjs',
+    'tests/postgres.test.mjs',
   ],
   { stdio: 'inherit', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } },
 );

@@ -7,7 +7,7 @@ export function Header() {
     <>
       {error && <div className="notice" role="alert">Não foi possível consultar a disponibilidade da loja. Tente novamente em instantes.</div>}
       {c && !c.salesEnabled && (
-        <div className="notice">Loja em configuração · Vendas desativadas</div>
+        <div className="notice">Projeto acadêmico · Sem vendas · Pix previsto para uma etapa futura</div>
       )}
       {c?.salesEnabled && c.mode === 'test' && (
         <div className="notice">Ambiente de teste · Não são vendas reais</div>
@@ -43,6 +43,7 @@ export function Footer() {
         <a href="/privacidade">Privacidade</a>
         <a href="/termos">Termos</a>
         <a href="/admin">Administração</a>
+        <a href="/creditos">Créditos das capas</a>
       </nav>
       <small>
         {c?.legal?.name || 'Nome e identidade visual provisórios.'}

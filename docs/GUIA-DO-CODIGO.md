@@ -1,3 +1,5 @@
+> Para a versão atual na Vercel, consulte [VERCEL.md](VERCEL.md). As referências a Cloudflare/D1/R2 abaixo documentam a versão anterior e não configuram a nova hospedagem.
+
 # Guia para entender o código da Loja de eBooks
 
 Este documento é um mapa do projeto. Ele explica onde começar e onde encontrar cada funcionalidade, sem exigir que você leia os arquivos na ordem alfabética.

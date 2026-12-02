@@ -1,5 +1,4 @@
 'use client';
-// Recursos usados pelas páginas: chamadas à API, carregamento, mensagens e cartões.
 import { useCallback, useEffect, useState } from 'react';
 export const money = (cents: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
@@ -104,11 +103,16 @@ export function Waiting({ error, returnTo }: { error: string; returnTo?: string 
     <output>Carregando…</output>
   );
 }
+export function BookCover({ p }: { p: any }) {
+  return <img className={p.demo ? 'real-book-cover' : undefined} src={p.demo ? p.image : '/api/covers/' + p.cover_id} alt={'Capa de ' + p.title} loading="lazy" />;
+}
 export function BookCard({ p }: { p: any }) {
   return (
     <a className="book-card" href={'/ebook/' + p.id}>
-      <img src={'/api/covers/' + p.cover_id} alt={'Capa de ' + p.title} />
+      <BookCover p={p} />
+      {p.demo && <p className="muted">Demonstração · Preço ilustrativo</p>}
       <h3>{p.title}</h3>
+      {p.author && <p className="muted">{p.author}</p>}
       <p className="muted">
         {p.description.slice(0, 110)}
         {p.description.length > 110 ? '…' : ''}

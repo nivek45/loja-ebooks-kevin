@@ -1,5 +1,5 @@
 import { z } from 'zod';
-// Roteador principal: valida solicitações e direciona cada endpoint para o módulo responsável.
+import { demoCatalog } from './demo-catalog';
 import {
   type Env,
   fail,
@@ -104,14 +104,15 @@ async function route(request: Request, e: Env, deps: Deps) {
         reviewed: e.LEGAL_REVIEWED === 'true',
       },
     });
-  if (path === 'products' && method === 'GET')
+  if (path === 'products' && method === 'GET') {
+    const products = e.DATABASE_CONFIGURED === false ? [] : await all(e, 'SELECT id,title,description,price,cover_id FROM products WHERE published=1 ORDER BY updated_at DESC LIMIT 100');
     return json({
-      products: await all(
-        e,
-        'SELECT id,title,description,price,cover_id FROM products WHERE published=1 ORDER BY updated_at DESC LIMIT 100',
-      ),
+      products: products.length || salesReady(e) ? products : demoCatalog,
     });
+  }
   if (parts[0] === 'products' && parts.length === 2 && method === 'GET') {
+    const demo = !salesReady(e) && demoCatalog.find(p => p.id === parts[1]);
+    if (demo) return json(demo);
     const p = await one(
       e,
       'SELECT id,title,description,price,cover_id FROM products WHERE id=? AND published=1',

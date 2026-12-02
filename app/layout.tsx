@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Header, Footer } from './chrome';
 import './globals.css';
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Livraria digital | Ebooks',
   description: 'Ebooks em português. Sua próxima leitura começa aqui.',

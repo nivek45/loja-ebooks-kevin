@@ -254,7 +254,7 @@ test('upload is fail-closed when scanner is not configured', async () => {
     503,
   );
 });
-test('local D1 fixture export restores relational data and PDF checksum', async () => {
+test('local D1 fixture export restores relational data and PDF checksum', { skip: process.env.TEST_POSTGRES === '1' }, async () => {
   await f.buy();
   const { exportFixture } = await import('./export-fixture.mjs');
   const { DatabaseSync } = await import('node:sqlite');

@@ -1,7 +1,13 @@
+import type { Database } from './database';
 export interface Env {
-// Tipos de ambiente, acesso ao banco D1 e utilitários comuns das rotas.
-  DB: D1Database;
-  FILES: R2Bucket;
+  DB: Database;
+  FILES: {
+    put(key: string, bytes: Uint8Array, options: { httpMetadata: { contentType: string } }): Promise<unknown>;
+    get(key: string): Promise<{ body: ReadableStream; size: number } | null>;
+    delete(key: string): Promise<unknown>;
+  };
+  DATABASE_CONFIGURED?: boolean;
+  MAX_UPLOAD_BYTES?: number;
   APP_ORIGIN?: string;
   STORE_NAME?: string;
   SALES_ENABLED?: string;
@@ -133,6 +139,6 @@ export function salesReady(e: Env) {
 export function authReady(e: Env) {
   try {
     origin(e);
-    return !!(e.SUPABASE_URL && e.SUPABASE_PUBLISHABLE_KEY && e.RATE_LIMIT_SECRET && (e.PAYMENT_MODE !== 'production' || e.TURNSTILE_SITE_KEY));
+    return !!(e.DATABASE_CONFIGURED !== false && e.SUPABASE_URL && e.SUPABASE_PUBLISHABLE_KEY && e.RATE_LIMIT_SECRET && (e.PAYMENT_MODE !== 'production' || e.TURNSTILE_SITE_KEY));
   } catch { return false; }
 }

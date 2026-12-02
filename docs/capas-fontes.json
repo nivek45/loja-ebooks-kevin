@@ -1,0 +1,38 @@
+[
+  {
+    "title": "Dom Casmurro",
+    "image": "/capas/livro-1.jpg",
+    "source": "https://openlibrary.org/works/OL1003040W",
+    "coverSource": "https://covers.openlibrary.org/b/id/647501-L.jpg?default=false"
+  },
+  {
+    "title": "Memórias Póstumas de Brás Cubas",
+    "image": "/capas/livro-2.jpg",
+    "source": "https://openlibrary.org/books/OL61095027M",
+    "coverSource": "https://covers.openlibrary.org/b/id/15160864-L.jpg?default=false"
+  },
+  {
+    "title": "O Cortiço",
+    "image": "/capas/livro-3.jpg",
+    "source": "https://openlibrary.org/works/OL7058886W",
+    "coverSource": "https://covers.openlibrary.org/b/id/13938346-L.jpg?default=false"
+  },
+  {
+    "title": "A Cidade e as Serras",
+    "image": "/capas/livro-4.jpg",
+    "source": "https://openlibrary.org/books/OL46539565M",
+    "coverSource": "https://covers.openlibrary.org/b/id/13260452-L.jpg?default=false"
+  },
+  {
+    "title": "Os Lusíadas",
+    "image": "/capas/livro-5.jpg",
+    "source": "https://openlibrary.org/works/OL848771W",
+    "coverSource": "https://covers.openlibrary.org/b/id/5943496-L.jpg?default=false"
+  },
+  {
+    "title": "Iracema",
+    "image": "/capas/livro-6.jpg",
+    "source": "https://openlibrary.org/books/OL42855583M",
+    "coverSource": "https://covers.openlibrary.org/b/id/13015719-L.jpg?default=false"
+  }
+]

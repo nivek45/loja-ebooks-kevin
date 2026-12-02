@@ -1,6 +1,6 @@
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import postgres from 'postgres';
 import { randomUUID } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+
 const [operation, id] = process.argv.slice(2);
 if (
   !['grant', 'revoke'].includes(operation) ||
@@ -11,13 +11,13 @@ const {
   SUPABASE_URL,
   SUPABASE_SERVICE_ROLE_KEY,
   OPERATOR_ID,
-  CLOUDFLARE_DATABASE_NAME,
+  DATABASE_URL,
 } = process.env;
 if (
   !SUPABASE_URL ||
   !SUPABASE_SERVICE_ROLE_KEY ||
   !OPERATOR_ID ||
-  !CLOUDFLARE_DATABASE_NAME
+  !DATABASE_URL
 )
   throw new Error(
     'Configure as variáveis operacionais indicadas em docs/OPERACAO.md.',
@@ -44,26 +44,16 @@ if (
   )
 )
   throw new Error('Cadastre e confirme TOTP antes da concessão.');
-const sql =
-  (operation === 'grant'
-    ? `INSERT INTO admins (user_id,created_at,created_by) VALUES ('${id}',${Date.now()},'${OPERATOR_ID}') ON CONFLICT(user_id) DO NOTHING;`
-    : `DELETE FROM admins WHERE user_id='${id}';`) +
-  `\nINSERT INTO audit (id,actor,action,target,detail,created_at) VALUES ('${randomUUID()}','${OPERATOR_ID}','permission.${operation}','${id}','{}',${Date.now()});`;
-mkdirSync('work', { recursive: true });
-writeFileSync('work/admin-operation.sql', sql);
-const config = JSON.parse(readFileSync('.openai/hosting.json', 'utf8'));
-if (!config.d1) throw new Error('Banco não configurado.');
-const r = spawnSync(
-  process.execPath,
-  [
-    'node_modules/wrangler/bin/wrangler.js',
-    'd1',
-    'execute',
-    CLOUDFLARE_DATABASE_NAME,
-    '--remote',
-    '--file',
-    'work/admin-operation.sql',
-  ],
-  { stdio: 'inherit' },
-);
-process.exit(r.status ?? 1);
+const sql = postgres(DATABASE_URL, { ssl: 'verify-full', prepare: false, max: 1 });
+try {
+  await sql.begin(async tx => {
+    if (operation === 'grant')
+      await tx`INSERT INTO store.admins (user_id,created_at,created_by) VALUES (${id},${Date.now()},${OPERATOR_ID}) ON CONFLICT(user_id) DO NOTHING`;
+    else await tx`DELETE FROM store.admins WHERE user_id=${id}`;
+    await tx`INSERT INTO store.audit (id,actor,action,target,detail,created_at) VALUES (${randomUUID()},${OPERATOR_ID},${'permission.' + operation},${id},'{}',${Date.now()})`;
+  });
+  console.log('Permissão atualizada e auditada.');
+} catch {
+  console.error('Não foi possível alterar a permissão. Verifique a conexão e os privilégios do operador.');
+  process.exitCode = 1;
+} finally { await sql.end(); }

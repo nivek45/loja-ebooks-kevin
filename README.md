@@ -1,84 +1,56 @@
-# Loja de ebooks — instalação e entrega
+# Sua Livraria — Vercel + Supabase
 
-Aplicação em português, com preços em reais, catálogo, conta de cliente, biblioteca, painel administrativo, cobrança Pix pelo Mercado Pago e downloads privados. **As vendas começam desativadas. Não houve cobrança real, homologação com credenciais externas ou ativação comercial.**
+Loja de ebooks em português, com catálogo, detalhes, conta, biblioteca e painel administrativo. **Versão acadêmica sem vendas.** Pix fica para uma melhoria futura.
 
-A identidade “Sua Livraria” e a capa “O Essencial — edição demonstrativa” são substituíveis. O banco começa vazio: nenhum produto fictício é anunciado como uma compra disponível.
+## Publicar
 
+Importe `nivek45/loja-ebooks-kevin` na Vercel, branch `main`, raiz `./`, framework **Next.js**, Node **24.x**. Instalação `npm ci`, build `npm run build`, saída padrão.
 
-## Navegação rápida pelo código
+**[Passo a passo completo: Vercel, Supabase, administrador e uploads](docs/VERCEL.md)**
 
-O código foi separado por responsabilidade para facilitar a leitura. Para começar, veja:
+A vitrine abre sem credenciais e apresenta seis obras reais como exemplos, com Dom Casmurro em destaque. Preços são ilustrativos; os exemplos não incluem PDF nem compra. Cadastro, recuperação, MFA, uploads e dados persistentes exigem configuração real. Nenhum usuário ou senha padrão é fornecido.
 
-- [Guia completo do código](docs/GUIA-DO-CODIGO.md): organização das pastas, fluxo das telas e pontos de alteração.
-- [`app/page.tsx`](app/page.tsx): página inicial da loja.
-- [`app/globals.css`](app/globals.css): estilos e cores da interface.
-- [`server/router.ts`](server/router.ts): rotas e regras da API.
-- [`db/schema.ts`](db/schema.ts): modelo do banco de dados.
-- [Operação e configuração](docs/OPERACAO.md): recursos externos e infraestrutura.
+## Arquitetura atual
 
-**Observação:** o pacote mantém a implementação exportada, sem credenciais. A formatação pode ser reaplicada com `npm run format`, após `npm ci`.
+- Next.js / React: interface e API na Vercel, no mesmo domínio.
+- Supabase PostgreSQL: schema privado `store`, consultas parametrizadas e transações.
+- Supabase Auth: contas, verificação de email, recuperação e MFA TOTP.
+- Supabase Storage privado: capas e PDFs reais passam pela API, com autorização antes do download.
+- Scanner separado com ClamAV/qpdf: upload bloqueado enquanto não estiver configurado.
 
-## Arquitetura
+O usuário do banco usado no servidor não pode promover administradores nem alterar/apagar auditorias. O bucket não tem URLs públicas permanentes. Links da aplicação exigem sessão, expiram em 60 segundos e têm uso único. Um reembolso bloqueia novos downloads, mas não apaga cópias já baixadas.
 
-- React/Vinext e um servidor no Cloudflare Workers, no mesmo domínio: interface e API sem CORS aberto.
-- D1/SQLite para catálogo, pedidos, eventos, permissões e auditoria; R2 privado para os arquivos.
-- Supabase Auth para email/senha, confirmação, recuperação e TOTP. A aplicação não implementa hashing de senhas nem mantém uma tabela de senhas.
-- Mercado Pago Payments API (`/v1/payments`) para Pix. A API Orders também existe; esta implementação usa explicitamente Payments, com evento `payment`, conforme a documentação atual de Pix dos Bricks. Não misture webhooks `orders` com esta integração.
-- Um serviço isolado de inspeção de arquivos com ClamAV e qpdf. É separado porque Workers não executa antivírus ou processos de sistema.
+Esta adaptação não transfere automaticamente registros D1 ou arquivos R2 da hospedagem anterior. O site antigo continua independente. [Documentação histórica](docs/ARQUITETURA-ANTERIOR.md).
 
-Um pedido contém um ebook, sem carrinho ou descontos. Isso simplifica o checkout e a reconciliação de uma pequena loja. O catálogo suporta vários produtos. O arquivo de cada compra é fixado no pedido, preservando a versão adquirida quando o administrador substitui o PDF.
-
-O scaffold Sites usa **Vinext beta e ferramentas Cloudflare com componentes de desenvolvimento alpha**. O build foi validado localmente; essa maturidade e os testes pendentes precisam ser avaliados antes de produção. Não há alegação de segurança total, auditoria independente ou adequação automática à LGPD.
-
-## Instalação local
-
-Requisitos: Node 24 LTS, npm e acesso à rede. O scanner também exige Docker ou uma máquina Linux com ClamAV, qpdf e as dependências de `scanner/`.
+## Executar localmente
 
 ```sh
 npm ci
-# Copie .env.example para .dev.vars e preencha apenas as configurações do ambiente local.
-npm run build
-npm run db:migrate:local
+# Copie .env.example para .env.local e configure conforme docs/VERCEL.md.
 npm run dev
 ```
 
-Abra a URL exibida pelo servidor. Sem credenciais, o catálogo vazio e as páginas informativas funcionam; cadastro, pagamentos e uploads permanecem bloqueados. Não existem credenciais, usuários ou pagamentos de demonstração na aplicação publicada.
+A estrutura PostgreSQL está em `supabase/migrations/001_store.sql`; execute pelo SQL Editor do Supabase antes de conectar o servidor. As permissões estão em `supabase/runtime-role.sql` e o bucket em `supabase/storage.sql`.
 
-Para verificar:
+## Verificar
 
 ```sh
 npm run typecheck
 npm run lint
-npm test
+npm run test:postgres
 npm audit
 npm run build
 ```
 
-`npm test` utiliza o motor local Cloudflare/Miniflare para D1 e R2 e substitui os provedores de autenticação/pagamento por respostas de teste no limite HTTP. **Não prova que uma conta real do Supabase ou do Mercado Pago foi configurada.** Consulte o relatório em `docs/VALIDACAO.md`.
+Os testes PostgreSQL usam PGlite local e simulam respostas externas de Auth/Pix; Storage usa um ambiente R2 local de teste para os contratos comuns. Isso não comprova que o Supabase remoto, SMTP, Storage ou scanner estejam configurados. `npm test` preserva também os testes da antiga implementação SQLite/D1.
 
-## Estrutura
+## Limitações antes de apresentar ou vender
 
-- `app/`: páginas da loja, checkout, conta, biblioteca e painel.
-- `app/api/[...path]/route.ts`: entrada da API no Worker.
-- `server/`: autenticação, autorização, proteção, pagamentos, arquivos e rotinas.
-- `db/schema.ts` e `drizzle/`: estrutura e migrações geradas.
-- `scanner/`: serviço de inspeção, imagem Docker e lockfile.
-- `scripts/`: migrações, testes, permissões administrativas, backups e manutenção.
-- `tests/`: testes de segurança e contratos de autenticação.
-- `.env.example`: todas as variáveis da aplicação, sem segredos.
-- `docs/OPERACAO.md`: contas externas, administrador, Pix, publicação e recuperação.
-- `docs/SEGURANCA.md`: controles e limites concretos.
-- `docs/VALIDACAO.md`: o que foi executado e o que depende de infraestrutura real.
+- Configure e teste Supabase, SMTP, CAPTCHA direto no provedor e MFA.
+- Crie o administrador pelo comando documentado, depois de confirmar email e TOTP.
+- Upload: capa até 2 MB e PDF até 4 MB, com scanner configurado.
+- Alertas, agendamento e backup remoto/restauração completa exigem configuração e ensaio real.
+- Credenciais nunca devem entrar no GitHub; use as variáveis sensíveis da Vercel.
+- Revisão legal, direitos das capas/ebooks e homologação de pagamentos permanecem pendentes. `SALES_ENABLED=false`.
 
-## Antes de vender
-
-1. Definir nome, identidade, produtos e direitos de distribuição.
-2. Criar as contas de hospedagem, Supabase e Mercado Pago; concluir identificação e habilitar Pix na conta recebedora do Mercado Pago. Uma chave Pix de outro banco, sozinha, não ativa esta API.
-3. Configurar autenticação, email transacional, MFA, inspeção de arquivos, alertas, agendamento e backups.
-4. Preencher dados comerciais e substituir **todos** os trechos entre colchetes nas páginas legais; revisar com profissional responsável.
-5. Executar a homologação externa e a restauração completa em infraestrutura real.
-6. Configurar credenciais de produção, domínio HTTPS e webhook público; conferir a conta recebedora.
-7. Fazer uma compra real controlada e um reembolso, verificando o bloqueio de novos downloads.
-8. Só então abrir as vendas e acompanhar os primeiros pedidos.
-
-Não ative `SALES_ENABLED` apenas para retirar o aviso visual: o servidor faz verificações adicionais e a validação operacional continua necessária.
+Fontes das capas em [docs/capas-fontes.json](docs/capas-fontes.json) e na página `/creditos`. As imagens são referências de edições reais para a apresentação, não uma declaração de autorização comercial.

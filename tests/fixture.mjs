@@ -1,3 +1,5 @@
+import { PGlite } from '@electric-sql/pglite';
+import { database } from '../work/test-runtime/server/database.mjs';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { readFileSync, readdirSync } from 'node:fs';
 import { handle } from '../work/test-runtime/server/router.mjs';
@@ -32,9 +34,19 @@ export async function fixture() {
       ],
     }),
   );
-  const DB = await mf.getD1Database('DB'),
-    FILES = await mf.getR2Bucket('FILES');
-  for (const file of readdirSync('drizzle')
+  let DB = await mf.getD1Database('DB');
+  const FILES = await mf.getR2Bucket('FILES');
+  if (process.env.TEST_POSTGRES === '1') {
+    const pg = new PGlite();
+    await pg.exec(readFileSync('supabase/migrations/001_store.sql', 'utf8'));
+    await pg.exec('SET search_path = store');
+    DB = database(async (sql, args) => (await pg.query(sql, args)).rows,
+      callback => pg.transaction(tx => callback(async (sql, args) => (await tx.query(sql, args)).rows)));
+    const dispose = mf.dispose.bind(mf);
+    mf.dispose = async () => { await pg.close(); await dispose(); };
+  }
+
+  if (process.env.TEST_POSTGRES !== '1') for (const file of readdirSync('drizzle')
     .filter((f) => f.endsWith('.sql'))
     .sort()) {
     for (const sql of readFileSync('drizzle/' + file, 'utf8')
