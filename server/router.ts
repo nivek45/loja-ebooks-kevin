@@ -60,7 +60,45 @@ export async function handle(request: Request, e: Env, deps: Deps = {}) {
       );
     if (error instanceof HttpError)
       return protect(json({ error: error.message }, error.status), e);
-    console.error(JSON.stringify({ event: 'request_failed', trace: uid() }));
+    // Log diagnostic codes only; never log raw error messages, SQL, or credentials.
+    const safeErrorCode = (value: unknown): string | undefined => {
+      if (typeof value !== 'string') return undefined;
+      if (/^[0-9A-Z]{5}$/.test(value)) return value; // PostgreSQL SQLSTATE
+      if ([
+        'CONNECT_TIMEOUT', 'CONNECTION_CLOSED', 'CONNECTION_DESTROYED',
+        'CONNECTION_ENDED', 'ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED',
+        'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENETUNREACH', 'EPIPE',
+        'SELF_SIGNED_CERT_IN_CHAIN', 'DEPTH_ZERO_SELF_SIGNED_CERT',
+        'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+        'UNABLE_TO_GET_ISSUER_CERT', 'ERR_TLS_CERT_ALTNAME_INVALID',
+        'CERT_HAS_EXPIRED', 'CERT_NOT_YET_VALID', 'ERR_INVALID_URL',
+        'ERR_SSL_WRONG_VERSION_NUMBER',
+      ].includes(value)) return value;
+      return undefined;
+    };
+    const info = error && typeof error === 'object'
+      ? error as { code?: unknown; message?: unknown; cause?: unknown }
+      : {};
+    const cause = info.cause && typeof info.cause === 'object'
+      ? info.cause as { code?: unknown; message?: unknown }
+      : {};
+    const message = [info.message, cause.message]
+      .filter((value): value is string => typeof value === 'string').join(' ');
+    const reason =
+      /tenant or user not found/i.test(message) ? 'pooler_tenant_or_user_not_found' :
+      /password authentication failed/i.test(message) ? 'password_authentication_failed' :
+      /certificate|self.signed/i.test(message) ? 'tls_certificate_error' :
+      /permission denied/i.test(message) ? 'permission_denied' :
+      /relation .* does not exist/i.test(message) ? 'relation_missing' :
+      /too many connections|max client connections/i.test(message) ? 'connection_limit' :
+      /timeout|timed out/i.test(message) ? 'timeout' : 'unclassified';
+    console.error(JSON.stringify({
+      event: 'request_failed',
+      trace: uid(),
+      code: safeErrorCode(info.code),
+      causeCode: safeErrorCode(cause.code),
+      reason,
+    }));
     return protect(
       json(
         { error: 'Não foi possível concluir. Tente novamente mais tarde.' },
